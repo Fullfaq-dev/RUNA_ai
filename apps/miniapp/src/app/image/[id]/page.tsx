@@ -1,0 +1,381 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter, useParams } from 'next/navigation'
+import { Download, Maximize, Repeat, ArrowRight, Clock, AlertCircle, Loader2 } from 'lucide-react'
+import { useImageStore, ImageGeneration } from '@/store/imageStore'
+import { getModelDisplayName } from '@/config/imageModels'
+import { getToken } from '@/lib/auth'
+import PageLoader from '@/components/PageLoader'
+
+// Форматирование сообщения об ошибке для пользователя
+function formatErrorMessage(error: string | undefined): string {
+  if (!error) return 'Что-то пошло не так'
+  
+  // Технические термины, которые не должны показываться пользователям
+  const technicalTerms = [
+    'task stuck',
+    'cleaned up',
+    'integration issue',
+    'routing fix',
+    'webhook',
+    'internal error',
+    'timeout',
+    'connection',
+    'backend'
+  ]
+  
+  const lowerError = error.toLowerCase()
+  
+  // Проверяем, содержит ли ошибка технические термины
+  const isTechnical = technicalTerms.some(term => lowerError.includes(term))
+  
+  if (isTechnical) {
+    return 'Ошибка генерации изображения. Попробуйте ещё раз.'
+  }
+  
+  return error
+}
+
+export default function ImageDetailPage() {
+  const router = useRouter()
+  const params = useParams()
+  const id = params.id as string
+  const { generations } = useImageStore()
+  
+  const [image, setImage] = useState<ImageGeneration | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [isImgLoading, setIsImgLoading] = useState(true)
+
+  // Handle Telegram Back Button
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tg = window.Telegram.WebApp as any
+      tg.BackButton.show()
+      
+      const handleBack = () => {
+        router.back()
+      }
+      
+      tg.BackButton.onClick(handleBack)
+      
+      return () => {
+        tg.BackButton.offClick(handleBack)
+        tg.BackButton.hide()
+      }
+    }
+  }, [router])
+
+  // Initial load - only depends on id, not on generations
+  useEffect(() => {
+    const loadImage = async () => {
+      setIsImgLoading(true)
+
+      // 1. Try to find in store first
+      const existingImage = generations.find(g => g.id === id)
+      
+      if (existingImage) {
+        setImage(existingImage)
+        setLoading(false)
+        // If we have it in store, don't fetch immediately to avoid overwriting "processing" state with "queued"
+        // The polling effect will pick it up later
+        return
+      }
+
+      // 2. If not in store, fetch from API
+      try {
+        const token = getToken()
+        if (!token) {
+          throw new Error('Not authenticated')
+        }
+
+        const response = await fetch(`/api/miniapp/image/status/${id}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        })
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error('Image not found')
+          }
+          throw new Error('Failed to load image')
+        }
+
+        const data = await response.json()
+        
+        // Map API response to ImageGeneration interface
+        const mappedImage: ImageGeneration = {
+          id: data.prediction_id,
+          status: data.status,
+          progress: data.progress || (data.status === 'succeeded' ? 100 : 0),
+          prompt: data.prompt || '',
+          modelId: data.model_id || 'unknown',
+          resultUrl: data.output_image_url,
+          s3Url: data.s3_presigned_url,
+          error: data.error_message,
+          createdAt: new Date(data.created_at).getTime(),
+          estimatedCostCents: data.estimated_cost_cents,
+          actualCostCents: data.actual_cost_cents
+        }
+        
+        setImage(mappedImage)
+      } catch (err) {
+        console.error('Error loading image:', err)
+        setError(err instanceof Error ? err.message : 'Failed to load image')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (id) {
+      loadImage()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]) // Only depend on id, not generations
+
+  // Separate polling effect - only for images in processing state
+  useEffect(() => {
+    if (!image || !id) return
+
+    // Only poll if image is in processing state
+    const isProcessing = ['queued', 'starting', 'processing'].includes(image.status)
+    if (!isProcessing) return
+
+    const pollInterval = setInterval(async () => {
+      try {
+        const token = getToken()
+        if (!token) return
+
+        const response = await fetch(`/api/miniapp/image/status/${id}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        })
+
+        if (!response.ok) return
+
+        const data = await response.json()
+        
+        // Map API response to ImageGeneration interface
+        const updatedImage: ImageGeneration = {
+          id: data.prediction_id,
+          status: data.status,
+          progress: data.progress || (data.status === 'succeeded' ? 100 : 0),
+          prompt: data.prompt || '',
+          modelId: data.model_id || 'unknown',
+          resultUrl: data.output_image_url,
+          s3Url: data.s3_presigned_url,
+          error: data.error_message,
+          createdAt: new Date(data.created_at).getTime(),
+          estimatedCostCents: data.estimated_cost_cents,
+          actualCostCents: data.actual_cost_cents
+        }
+        
+        setImage(updatedImage)
+
+        // Stop polling if reached final state
+        if (!['queued', 'starting', 'processing'].includes(data.status)) {
+          clearInterval(pollInterval)
+        }
+      } catch (err) {
+        console.error('Polling error:', err)
+      }
+    }, 3000) // Poll every 3 seconds
+
+    return () => clearInterval(pollInterval)
+  }, [image?.status, id]) // Only re-run if status changes
+
+  const handleDownload = async (url: string, filename: string) => {
+    // Telegram Mini App handling
+    if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const webApp = window.Telegram.WebApp as any
+      
+      if (webApp.downloadFile) {
+        webApp.downloadFile({ url, file_name: filename })
+        return
+      }
+      
+      if (webApp.openLink) {
+        webApp.openLink(url, { try_instant_view: false })
+        return
+      }
+    }
+
+    try {
+      const response = await fetch(url)
+      const blob = await response.blob()
+      const blobUrl = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(blobUrl)
+    } catch (error) {
+      console.error('Download failed:', error)
+      window.open(url, '_blank')
+    }
+  }
+
+  const handleRepeat = () => {
+    if (!image) return
+    const params = new URLSearchParams()
+    params.set('prompt', image.prompt)
+    params.set('model', image.modelId)
+    
+    if (image.settings) {
+      if (image.settings.aspect_ratio) params.set('aspect_ratio', String(image.settings.aspect_ratio))
+    }
+    
+    router.push(`/image/generate?${params.toString()}`)
+  }
+
+  const handleContinue = () => {
+    if (!image) return
+    router.push(`/image/generate?continueFrom=${image.id}`)
+  }
+
+  if (loading) return <PageLoader />
+
+  if (error || !image) {
+    return (
+      <div className="min-h-screen bg-black text-white p-4 flex flex-col items-center justify-center text-center">
+        <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
+        <h1 className="text-xl font-bold mb-2">Ошибка</h1>
+        <p className="text-white/60 mb-6">{error || 'Изображение не найдено'}</p>
+        <button
+          onClick={() => router.back()}
+          className="px-6 py-2 bg-white/10 rounded-lg hover:bg-white/20 transition-colors"
+        >
+          Назад
+        </button>
+      </div>
+    )
+  }
+
+  const isProcessing = ['queued', 'starting', 'processing'].includes(image.status)
+  const isFailed = ['failed', 'canceled'].includes(image.status)
+  const isSuccess = image.status === 'succeeded'
+  const imageSrc = image.s3Url || image.resultUrl
+
+  return (
+    <div className="min-h-screen bg-black text-[var(--text-primary)] pb-safe">
+      <div className="pt-8 px-4 pb-32 space-y-6">
+        {/* Image Display Area */}
+        <div className="aspect-square bg-black relative rounded-xl overflow-hidden border border-white/10 shadow-2xl">
+          {isSuccess && imageSrc ? (
+            <>
+              {isImgLoading && (
+                <div className="absolute inset-0 bg-[#1a1a1a] animate-pulse z-10 flex flex-col items-center justify-center">
+                  <div className="w-full h-full bg-gradient-to-b from-white/5 to-transparent" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-white/10" />
+                  </div>
+                </div>
+              )}
+              <img
+                src={imageSrc}
+                alt={image.prompt}
+                className={`w-full h-full object-contain z-0 transition-opacity duration-300 ${isImgLoading ? 'opacity-0' : 'opacity-100'}`}
+                onLoad={() => setIsImgLoading(false)}
+                onError={() => setIsImgLoading(false)}
+              />
+              {/* Overlay Actions */}
+              <div className="absolute top-4 right-4 flex gap-2 z-20">
+                <button
+                  onClick={() => {
+                    // Open full screen image viewer if possible, or just new tab
+                    window.open(imageSrc, '_blank')
+                  }}
+                  className="p-2 bg-black/60 hover:bg-black/80 rounded-full backdrop-blur-sm transition-colors"
+                >
+                  <Maximize className="w-5 h-5 text-white" />
+                </button>
+                <button
+                  onClick={() => handleDownload(imageSrc, `image-${image.id}.png`)}
+                  className="p-2 bg-black/60 hover:bg-black/80 rounded-full backdrop-blur-sm transition-colors"
+                >
+                  <Download className="w-5 h-5 text-white" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-white/5">
+              {isProcessing && (
+                <>
+                  <Loader2 className="w-10 h-10 text-[var(--accent-cyan)] animate-spin mb-4" />
+                  <div className="text-lg font-medium">Генерация изображения...</div>
+                  <div className="text-sm text-white/60 mt-2">
+                    {image.status === 'queued' ? 'В очереди' : `${Math.round(Math.max(image.progress, 0))}%`}
+                  </div>
+                  <div className="w-48 h-1.5 bg-white/10 rounded-full overflow-hidden mt-3">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--accent-cyan)] to-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.8)] animate-pulse transition-all duration-300"
+                      style={{ width: `${Math.max(image.progress, 5)}%` }}
+                    />
+                  </div>
+                </>
+              )}
+              {isFailed && (
+                <>
+                  <AlertCircle className="w-10 h-10 text-red-500 mb-4" />
+                  <div className="text-lg font-medium text-red-400">Ошибка генерации</div>
+                  <p className="text-sm text-white/60 mt-2 max-w-xs">
+                    {formatErrorMessage(image.error)}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Info Section */}
+        <div className="space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-xs font-medium px-2 py-1 rounded-md bg-white/10 text-[var(--text-secondary)] inline-block">
+                {getModelDisplayName(image.modelId)}
+              </div>
+              <div className="text-xs text-[var(--text-secondary)] flex items-center gap-1 mt-2">
+                <Clock className="w-3 h-3" />
+                {new Date(image.createdAt).toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+            <h3 className="text-xs font-medium text-[var(--text-secondary)] mb-2 uppercase tracking-wider">Промпт</h3>
+            <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+              {image.prompt}
+            </p>
+          </div>
+
+          {/* Actions */}
+          {isSuccess && (
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={handleRepeat}
+                className="py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all flex items-center justify-center gap-2 font-medium text-sm"
+              >
+                <Repeat className="w-4 h-4" />
+                Повторить
+              </button>
+              <button
+                onClick={handleContinue}
+                className="py-3 px-4 rounded-xl bg-[var(--accent-cyan)]/10 hover:bg-[var(--accent-cyan)]/20 border border-[var(--accent-cyan)]/20 text-[var(--accent-cyan)] transition-all flex items-center justify-center gap-2 font-medium text-sm"
+              >
+                <ArrowRight className="w-4 h-4" />
+                Продолжить
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

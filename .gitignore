@@ -1,0 +1,86 @@
+# OS
+.DS_Store
+
+# Editor/IDE
+.cursor/
+.idea/
+.vscode/
+*.swp
+*.swx
+*~
+
+# Env files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+scripts/sync.env
+scripts/*.log
+
+# Node.js
+node_modules/
+**/node_modules/
+dist/
+build/
+coverage/
+.cache/
+.turbo/
+.next/
+out/
+*.tsbuildinfo
+
+# Python
+venv/
+.venv/
+**/venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+.mypy_cache/
+.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+
+# Terraform
+.terraform/
+**/.terraform/
+terraform.tfstate
+terraform.tfstate.*
+crash.log
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Sync scripts
+scripts/sync-watch.sh
+scripts/sync-once.sh
+scripts/rsync-exclude.txt
+scripts/_sync-common.sh
+
+logs
+dev-debug.log
+# Dependency directories
+# Environment variables
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# OS specific
+
+# Task files
+# tasks.json
+# tasks/
+
+# Markdown files
+*.md

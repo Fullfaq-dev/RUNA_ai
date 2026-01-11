@@ -1,0 +1,43 @@
+version: '3.9'
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  bot:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile.bot
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: ${DATABASE_URL}
+      WEBAPP_BASE_URL: ${WEBAPP_BASE_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@localhost:5672/}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      S3_BUCKET_PRIVATE: ${S3_BUCKET_PRIVATE}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile.bot
+    command: python -m apps.bot.src.workers.runner
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      DATABASE_URL: ${DATABASE_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@localhost:5672/}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      S3_BUCKET_PRIVATE: ${S3_BUCKET_PRIVATE}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    restart: unless-stopped

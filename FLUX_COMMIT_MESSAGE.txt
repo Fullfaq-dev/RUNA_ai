@@ -1,0 +1,33 @@
+feat(flux): integrate FLUX image generation with Puter.js API
+
+- Replace placeholder FLUX models with actual Puter.js model IDs
+- Add generate_image() method to PuterAIService using txt2img()
+- Update API /generate endpoint to use PuterAIService and upload to S3
+- Create handlers_flux.py for Telegram bot FLUX message handling
+- Add ImgFluxPrefs model to bot database models
+- Add S3_PUBLIC_URL to API S3 settings
+- Register flux_router in main bot router
+- Add FLUX_MODEL_NAMES mapping for display names
+
+Models supported:
+- FLUX 1 Schnell (default)
+- FLUX 1 Kontext Dev/Max/Pro
+- FLUX 1 Dev/Pro/Krea Dev
+- FLUX 1.1 Pro
+- FLUX 1 Schnell Free
+
+User flow:
+1. User navigates to FLUX menu in Telegram bot
+2. Sends text prompt
+3. Bot generates image via Puter.js using user's preferred model
+4. Image sent back to user with model name in caption
+
+API flow:
+1. User opens FLUX settings WebApp
+2. Selects model and parameters
+3. Generates image via API
+4. Image uploaded to public S3 bucket
+5. Public URL returned
+
+Closes #FLUX-integration
+

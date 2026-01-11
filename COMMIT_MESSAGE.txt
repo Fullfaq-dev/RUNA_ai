@@ -1,0 +1,22 @@
+fix: Configure S3 clients for MinIO path-style addressing
+
+Problem: MinIO was generating presigned URLs with invalid "url" parameter
+causing "parameter is not allowed" errors when accessing avatar URLs.
+
+Solution: Added botocore.config.Config to both S3 clients (bot and api)
+to enforce path-style addressing instead of virtual-hosted-style.
+
+Changes:
+- apps/bot/src/services/s3.py: Added Config with s3.addressing_style='path'
+- apps/api/src/services/s3.py: Created _get_client_context() helper with proper config
+- AVATAR_UPLOAD_FINAL_INSTRUCTIONS.md: Complete testing & deployment guide
+
+This fixes the avatar upload feature to work correctly with MinIO.
+
+Tested:
+✅ Avatar download from Telegram
+✅ Upload to MinIO S3
+✅ Presigned URL generation
+✅ Avatar deletion on WebApp auth
+✅ Database updates
+

@@ -1,0 +1,454 @@
+{
+  "meta": {
+    "name": "Lyra Dark Design System",
+    "version": "1.0.0",
+    "platform": ["iOS", "Web"],
+    "grid": { "baseUnit": 4 }
+  },
+  "tokens": {
+    "colors": {
+      "bg.primary": "#0B0F14",
+      "bg.elevated": "#0F1420",
+      "bg.surface": "#131A1F",
+      "surface.contrastLight": "#F3F7FD",
+      "border.low": "rgba(255,255,255,0.06)",
+      "border.med": "rgba(255,255,255,0.12)",
+      "border.high": "rgba(255,255,255,0.18)",
+      "text.primary": "#EAF0F8",
+      "text.secondary": "#A9B4C2",
+      "text.tertiary": "#6E7A88",
+      "text.inverse": "#0B0F14",
+      "accent.cyan": "#00E5FF",
+      "accent.mint": "#3DF6C8",
+      "accent.blue": "#3A7BFF",
+      "positive": "#31E8A0",
+      "warning": "#FFC266",
+      "icon.neutral": "#D7DEE8",
+      "overlay.scrim": "rgba(0,0,0,0.50)",
+      "shadow.color": "rgba(0,0,0,0.55)",
+      "focus.cyan": "rgba(0,229,255,0.35)"
+    },
+    "gradients": {
+      "accent.primary": "linear-gradient(135deg, #00E5FF 0%, #3DF6C8 100%)",
+      "surface.subtle": "linear-gradient(180deg, #131A24 0%, #0F141D 100%)",
+      "accent.blueCyan": "linear-gradient(135deg, #3A7BFF 0%, #00E5FF 100%)"
+    },
+    "shadows": {
+      "elevation.1": "0 1px 2px rgba(0,0,0,0.30)",
+      "elevation.2": "0 4px 12px rgba(0,0,0,0.40)",
+      "elevation.3": "0 8px 24px rgba(0,0,0,0.55)",
+      "inner.topHighlight": "inset 0 1px 0 rgba(255,255,255,0.04)"
+    },
+    "radii": {
+      "xxs": 8,
+      "xs": 10,
+      "sm": 12,
+      "md": 16,
+      "lg": 20,
+      "xl": 24,
+      "pill": 999
+    },
+    "spacing": {
+      "xs": 4,
+      "sm": 8,
+      "md": 12,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24,
+      "3xl": 32
+    },
+    "typography": {
+      "families": {
+        "display": "Unbounded, SF Pro, Inter, system-ui, -apple-system",
+        "sans": "Inter, SF Pro, system-ui, -apple-system",
+        "mono": "JetBrains Mono, SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', monospace"
+      },
+      "imports": {
+        "unbounded": "https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&display=swap",
+        "inter": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
+        "jetbrainsMono": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap"
+      },
+      "features": {
+        "display": { "letterSpacing": -0.2 },
+        "sans": { "letterSpacing": 0 }
+      },
+      "h1": { "size": 28, "weight": 800, "lineHeight": 34, "color": "text.primary", "family": "families.display" },
+      "h2": { "size": 22, "weight": 700, "lineHeight": 28, "color": "text.primary", "family": "families.display" },
+      "title": { "size": 18, "weight": 700, "lineHeight": 24, "color": "text.primary", "family": "families.display" },
+      "body": { "size": 16, "weight": 500, "lineHeight": 22, "color": "text.primary", "family": "families.sans" },
+      "secondary": { "size": 14, "weight": 500, "lineHeight": 20, "color": "text.secondary", "family": "families.sans" },
+      "caption": { "size": 12, "weight": 500, "lineHeight": 16, "color": "text.tertiary", "family": "families.sans" }
+    }
+  },
+  "contrastRatios": {
+    "text.primary_on_bg.primary": "≈13.8:1",
+    "text.secondary_on_bg.primary": "≈7.0:1",
+    "text.tertiary_on_bg.primary": "≈4.6:1",
+    "text.inverse_on_surface.contrastLight": "≈13.0:1",
+    "button.text_on_gradient.accent.primary": "≥7:1"
+  },
+  "elementStyling": {
+    "appRoot": {
+      "selectors": [".screen-root", "[data-screen='root']"],
+      "background": "colors.bg.primary",
+      "text": "colors.text.primary"
+    },
+    "topBarStatus": {
+      "selectors": [".status-bar", "[data-area='status']"],
+      "background": "transparent",
+      "icons": { "fill": "rgba(255,255,255,0.90)" }
+    },
+    "heroHeader": {
+      "selectors": [".hero", "[data-section='hero']"],
+      "title": { "color": "colors.text.primary" },
+      "titleAccent": { "gradientText": "gradients.accent.primary" },
+      "subtitle": { "color": "colors.text.secondary" }
+    },
+    "chips": {
+      "selectors": [".chip", "[role='option'][data-variant='chip']"],
+      "container": {
+        "background": "colors.bg.elevated",
+        "border": "colors.border.med",
+        "radius": "radii.pill",
+        "shadow": "shadows.inner.topHighlight",
+        "text": "colors.text.secondary"
+      },
+      "selected": {
+        "background": "gradients.accent.primary",
+        "text": "colors.text.inverse",
+        "border": "transparent"
+      },
+      "hover": { "background": "rgba(255,255,255,0.06)" },
+      "active": { "background": "rgba(255,255,255,0.08)" },
+      "disabled": { "background": "rgba(255,255,255,0.04)", "text": "rgba(255,255,255,0.35)", "border": "colors.border.low" },
+      "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+    },
+    "cards": {
+      "selectors": [".card", "[data-role='card']"],
+      "container": {
+        "background": "gradients.surface.subtle",
+        "border": "colors.border.low",
+        "radius": "radii.md",
+        "shadow": "shadows.elevation.2"
+      },
+      "content": { "text": "colors.text.primary", "secondaryText": "colors.text.secondary" },
+      "icons": {
+        "containerBackground": "rgba(255,255,255,0.06)",
+        "containerBorder": "colors.border.low",
+        "containerRadius": "radii.sm",
+        "fill": "colors.icon.neutral",
+        "background": "none"
+      },
+      "hover": { "shadow": "shadows.elevation.3", "border": "colors.border.med" },
+      "active": { "shadow": "0 6px 16px rgba(0,0,0,0.55)" },
+      "disabled": { "opacity": 0.5, "shadow": "none", "border": "colors.border.low" },
+      "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+    },
+    "cardsContrast": {
+      "selectors": [".card--contrast", "[data-card='contrast']"],
+      "container": {
+        "background": "colors.surface.contrastLight",
+        "border": "transparent",
+        "radius": "radii.md",
+        "shadow": "shadows.elevation.2"
+      },
+      "content": { "text": "colors.text.inverse", "secondaryText": "#2B3340" },
+      "icons": {
+        "containerBackground": "rgba(11,15,20,0.06)",
+        "containerBorder": "rgba(11,15,20,0.10)",
+        "fill": "colors.text.inverse"
+      }
+    },
+    "recommendationCard": {
+      "selectors": [".recommendation-card", "[data-card='recommendation']"],
+      "note": "Иконка слева в отдельном контейнере с градиентом",
+      "iconContainer": {
+        "background": "gradients.accent.primary",
+        "radius": "radii.sm",
+        "iconFill": "colors.text.inverse",
+        "shadow": "shadows.elevation.2"
+      },
+      "cardBody": { "background": "gradients.surface.subtle", "text": "colors.text.primary" }
+    },
+    "buttons": {
+      "primary": {
+        "selectors": [".btn--primary", "button[data-variant='primary']"],
+        "background": "gradients.accent.primary",
+        "text": "colors.text.inverse",
+        "icon": { "fill": "colors.text.inverse" },
+        "border": "transparent",
+        "radius": "radii.lg",
+        "shadow": "shadows.elevation.2",
+        "hover": { "background": "linear-gradient(135deg, #00D7F2 0%, #2FEFBD 100%)", "shadow": "shadows.elevation.3" },
+        "active": { "background": "linear-gradient(135deg, #00BED6 0%, #23DAAC 100%)", "transform": "translateY(1px)" },
+        "disabled": { "background": "rgba(255,255,255,0.08)", "text": "rgba(255,255,255,0.45)", "icon": { "fill": "rgba(255,255,255,0.45)" } },
+        "focus": { "ring": "0 0 0 3px tokens.colors.focus.cyan" }
+      },
+      "secondary": {
+        "selectors": [".btn--secondary", "button[data-variant='secondary']"],
+        "background": "transparent",
+        "text": "colors.text.primary",
+        "icon": { "fill": "colors.text.primary" },
+        "border": "colors.border.high",
+        "radius": "radii.lg",
+        "shadow": "shadows.inner.topHighlight",
+        "hover": { "background": "rgba(255,255,255,0.06)", "border": "colors.border.high" },
+        "active": { "background": "rgba(255,255,255,0.08)" },
+        "disabled": { "text": "rgba(255,255,255,0.45)", "border": "colors.border.low" },
+        "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+      },
+      "ghost": {
+        "selectors": [".btn--ghost", "button[data-variant='ghost']"],
+        "background": "transparent",
+        "text": "colors.text.secondary",
+        "icon": { "fill": "colors.text.secondary" },
+        "border": "transparent",
+        "hover": { "background": "rgba(255,255,255,0.04)" },
+        "active": { "background": "rgba(255,255,255,0.06)" },
+        "disabled": { "text": "rgba(255,255,255,0.35)" },
+        "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+      }
+    },
+    "inputBar": {
+      "selectors": [".message-input", "[data-role='composer']"],
+      "container": {
+        "background": "#0E131A",
+        "border": "colors.border.med",
+        "radius": "radii.xl",
+        "shadow": "shadows.inner.topHighlight"
+      },
+      "placeholderText": "colors.text.tertiary",
+      "text": "colors.text.primary",
+      "caret": "colors.accent.cyan",
+      "sendButton": {
+        "containerBackground": "gradients.accent.primary",
+        "iconFill": "colors.text.inverse",
+        "containerRadius": "radii.pill",
+        "shadow": "shadows.elevation.2",
+        "hover": { "containerBackground": "linear-gradient(135deg, #00D7F2 0%, #2FEFBD 100%)" },
+        "active": { "containerBackground": "linear-gradient(135deg, #00BED6 0%, #23DAAC 100%)" },
+        "disabled": { "containerBackground": "rgba(255,255,255,0.10)", "iconFill": "rgba(255,255,255,0.45)" },
+        "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+      }
+    },
+    "listItems": {
+      "selectors": [".list-item", "[role='listitem']"],
+      "background": "transparent",
+      "text": "colors.text.primary",
+      "metaText": "colors.text.tertiary",
+      "divider": "colors.border.low",
+      "hover": { "background": "rgba(255,255,255,0.04)" },
+      "active": { "background": "rgba(255,255,255,0.06)" }
+    },
+    "navigation": {
+      "selectors": [".nav", "[role='navigation']"],
+      "background": "colors.bg.primary",
+      "icon": {
+        "default": "#6E7A88",
+        "active": "#FFFFFF",
+        "badgeBg": "colors.warning",
+        "badgeText": "colors.text.inverse"
+      },
+      "label": { "default": "colors.text.tertiary", "active": "colors.text.primary" }
+    },
+    "badges": {
+      "selectors": [".badge", "[data-elem='badge']"],
+      "background": "colors.warning",
+      "text": "colors.text.inverse",
+      "radius": "radii.pill",
+      "border": "transparent"
+    },
+    "progress": {
+      "selectors": [".progress", "[role='progressbar']"],
+      "trackBg": "rgba(255,255,255,0.10)",
+      "barBg": "gradients.accent.primary",
+      "text": "colors.text.secondary",
+      "radius": "radii.xs"
+    }
+  },
+  "visualEffectsPlacement": {
+    "shadows": {
+      "applyTo": [
+        ".card",
+        ".card--contrast",
+        ".btn--primary",
+        ".message-input",
+        ".recommendation-card .icon-container",
+        ".floating"
+      ],
+      "doNotApplyTo": [
+        ".card .content *",
+        ".chip .label",
+        ".btn--secondary .label"
+      ]
+    },
+    "gradients": {
+      "applyTo": [
+        ".btn--primary",
+        ".chip.selected",
+        ".recommendation-card .icon-container",
+        ".inputBar .send-button"
+      ],
+      "doNotApplyTo": [
+        ".icon svg path:not([data-role='accent'])",
+        ".card .content",
+        ".secondary text elements"
+      ]
+    },
+    "borders": {
+      "cardBorders": "colors.border.low",
+      "elevatedContainers": "colors.border.med",
+      "highContrastCards": "transparent"
+    },
+    "radii": {
+      "cards": "radii.md",
+      "buttons": "radii.lg",
+      "chips": "radii.pill",
+      "inputs": "radii.xl",
+      "iconContainers": "radii.sm"
+    }
+  },
+  "componentStates": {
+    "card": {
+      "default": { "background": "gradients.surface.subtle", "border": "colors.border.low", "shadow": "shadows.elevation.2" },
+      "hover": { "border": "colors.border.med", "shadow": "shadows.elevation.3" },
+      "active": { "shadow": "0 6px 16px rgba(0,0,0,0.55)" },
+      "disabled": { "opacity": 0.5, "shadow": "none" },
+      "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+    },
+    "primaryButton": {
+      "default": { "background": "gradients.accent.primary", "text": "colors.text.inverse", "icon": "colors.text.inverse" },
+      "hover": { "background": "linear-gradient(135deg, #00D7F2 0%, #2FEFBD 100%)" },
+      "active": { "background": "linear-gradient(135deg, #00BED6 0%, #23DAAC 100%)" },
+      "disabled": { "background": "rgba(255,255,255,0.08)", "text": "rgba(255,255,255,0.45)" },
+      "focus": { "ring": "0 0 0 3px tokens.colors.focus.cyan" }
+    },
+    "secondaryButton": {
+      "default": { "background": "transparent", "border": "colors.border.high", "text": "colors.text.primary" },
+      "hover": { "background": "rgba(255,255,255,0.06)" },
+      "active": { "background": "rgba(255,255,255,0.08)" },
+      "disabled": { "border": "colors.border.low", "text": "rgba(255,255,255,0.45)" },
+      "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+    },
+    "chip": {
+      "default": { "background": "colors.bg.elevated", "border": "colors.border.med", "text": "colors.text.secondary" },
+      "hover": { "background": "rgba(255,255,255,0.06)" },
+      "active": { "background": "rgba(255,255,255,0.08)" },
+      "selected": { "background": "gradients.accent.primary", "text": "colors.text.inverse", "border": "transparent" },
+      "disabled": { "background": "rgba(255,255,255,0.04)", "text": "rgba(255,255,255,0.35)" },
+      "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+    },
+    "inputBar": {
+      "default": { "background": "#0E131A", "border": "colors.border.med" },
+      "hover": { "border": "colors.border.high" },
+      "active": { "border": "colors.border.high" },
+      "disabled": { "opacity": 0.5 },
+      "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+    },
+    "sendAction": {
+      "default": { "background": "gradients.accent.primary", "icon": "colors.text.inverse" },
+      "hover": { "background": "linear-gradient(135deg, #00D7F2 0%, #2FEFBD 100%)" },
+      "active": { "background": "linear-gradient(135deg, #00BED6 0%, #23DAAC 100%)" },
+      "disabled": { "background": "rgba(255,255,255,0.10)", "icon": "rgba(255,255,255,0.45)" },
+      "focus": { "ring": "0 0 0 2px tokens.colors.focus.cyan" }
+    },
+    "navIcon": {
+      "default": { "fill": "#6E7A88" },
+      "active": { "fill": "#FFFFFF" },
+      "disabled": { "fill": "rgba(255,255,255,0.35)" },
+      "badge": { "background": "colors.warning", "text": "colors.text.inverse" }
+    }
+  },
+  "elementSpecificColorMapping": {
+    "cards": {
+      "background": "gradients.surface.subtle",
+      "border": "colors.border.low",
+      "contentText": "colors.text.primary",
+      "contentSubText": "colors.text.secondary",
+      "icons": {
+        "fill": "colors.icon.neutral",
+        "container": { "background": "rgba(255,255,255,0.06)", "border": "colors.border.low" },
+        "background": "none"
+      }
+    },
+    "cardsContrast": {
+      "background": "colors.surface.contrastLight",
+      "border": "transparent",
+      "contentText": "colors.text.inverse",
+      "icons": { "fill": "colors.text.inverse", "container": { "background": "rgba(11,15,20,0.06)" } }
+    },
+    "buttons": {
+      "primary": {
+        "background": "gradients.accent.primary",
+        "text": "colors.text.inverse",
+        "icon": "colors.text.inverse",
+        "border": "transparent"
+      },
+      "secondary": {
+        "background": "transparent",
+        "text": "colors.text.primary",
+        "icon": "colors.text.primary",
+        "border": "colors.border.high"
+      },
+      "ghost": {
+        "background": "transparent",
+        "text": "colors.text.secondary",
+        "icon": "colors.text.secondary",
+        "border": "transparent"
+      }
+    },
+    "icons": {
+      "navigation": { "fill": "#6E7A88", "activeFill": "#FFFFFF", "container": "transparent", "background": "none" },
+      "action": { "fill": "colors.text.inverse", "container": "gradients.accent.primary", "background": "none" },
+      "content": { "fill": "colors.icon.neutral", "container": "rgba(255,255,255,0.06)", "background": "none" }
+    },
+    "textHierarchy": {
+      "h1_h2": "colors.text.primary",
+      "title": "colors.text.primary",
+      "body": "colors.text.primary",
+      "secondary": "colors.text.secondary",
+      "tertiary": "colors.text.tertiary",
+      "inverse": "colors.text.inverse"
+    },
+    "backgrounds": {
+      "screen": "colors.bg.primary",
+      "elevatedContainers": "colors.bg.elevated",
+      "surfaceCards": "gradients.surface.subtle",
+      "contrastCards": "colors.surface.contrastLight"
+    },
+    "gradientsUsage": {
+      "applyTo": {
+        "chip.selected": "gradients.accent.primary",
+        "button.primary": "gradients.accent.primary",
+        "sendButton.container": "gradients.accent.primary",
+        "recommendationCard.iconContainer": "gradients.accent.primary"
+      },
+      "doNotApplyTo": {
+        "card.contentText": "solid only",
+        "icon.standardContent": "solid only",
+        "secondaryButtons": "no gradients"
+      }
+    }
+  },
+  "animations": {
+    "hoverScaleSmall": { "selectors": [".btn--primary", ".chip"], "transform": "scale(1.02)", "durationMs": 120 },
+    "press": { "selectors": [".btn--primary", ".chip"], "transform": "scale(0.98)", "durationMs": 80 },
+    "focusRing": { "selectors": ["button", "input", ".card"], "transition": "box-shadow 120ms ease" }
+  },
+  "selectorsContext": {
+    "header": [".hero", ".status-bar"],
+    "home": [".chips", ".recommendation-card", ".recent-search"],
+    "chat": [".message-input", ".card--contrast", ".btn--primary"],
+    "auth": [".btn--secondary", ".btn--primary"]
+  },
+  "doNot": [
+    "Не применять градиент карт к иконкам внутри карточек; иконки используют однотонный fill.",
+    "Не перекрашивать текст кнопок цветом фона кнопки; текст на primary всегда #0B0F14 (inverse).",
+    "Не ставить тени на вложенный контент карточек — тени только на контейнерах.",
+    "Не использовать градиенты на secondary/ghost кнопках.",
+    "Не применять светлый контрастный фон карточки к экрану — только для специальных карточек.",
+    "Не использовать цвет навигационных иконок для action-иконок (send) — action всегда на акцентном градиенте.",
+    "Не заменять бордеры rgba(255,255,255,0.06/0.12/0.18) произвольными белыми/серыми.",
+    "Не уменьшать радиус инпут-бара ниже radii.xl — сохранение фирменной формы-pill."
+  ]
+}

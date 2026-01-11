@@ -1,0 +1,1 @@
+ALTER TABLE miniapp_video_predictions ADD COLUMN last_frame_s3_key VARCHAR(255);

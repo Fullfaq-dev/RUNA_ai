@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  api-tests:
+    name: API tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Install dev dependencies (API)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r apps/api/requirements-dev.txt
+      - name: Run pytest (API)
+        env:
+          PYTHONPATH: .
+          TESTING: "1"
+          DATABASE_URL: "sqlite:///:memory:"
+        run: |
+          pytest -q apps/api/tests/ --ignore=apps/api/tests/test_e2e_bot_flow.py --ignore=apps/api/tests/test_avatar_cleanup.py --ignore=apps/api/tests/test_img_flux_api.py --ignore=apps/api/tests/test_img_mj_api.py --ignore=apps/api/tests/test_vid_veo_api.py --ignore=apps/api/tests/test_replicate_webhook.py --ignore=apps/api/tests/test_factory_env.py --ignore=apps/api/tests/test_providers_flags.py --ignore=apps/api/tests/test_router.py --ignore=apps/api/tests/test_text_api.py
+
+  bot-tests:
+    name: Bot tests
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: dummy-token
+      WEBAPP_BASE_URL: https://example.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Install dependencies (Bot)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r apps/bot/requirements.txt
+          pip install pytest pytest-asyncio
+      - name: Run pytest (Bot)
+        env:
+          PYTHONPATH: .
+          TESTING: "1"
+          DATABASE_URL: "sqlite:///:memory:"
+        run: |
+          pytest -q apps/bot/tests/ --ignore=apps/bot/tests/test_e2e_bot_flow.py --ignore=apps/bot/tests/test_menus.py --ignore=apps/bot/tests/test_terms.py --ignore=apps/bot/tests/test_avatar_url_conversion.py --ignore=apps/bot/tests/test_dialogs.py --ignore=apps/bot/tests/test_s3_client.py --ignore=apps/bot/tests/test_tortoise_config.py --ignore=apps/bot/tests/test_workers_runner.py

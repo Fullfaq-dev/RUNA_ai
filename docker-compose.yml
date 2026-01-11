@@ -1,0 +1,215 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: mitai
+      POSTGRES_USER: mitai
+      POSTGRES_PASSWORD: mitai
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-alpine
+    ports:
+      - "5672:5672"
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:RELEASE.2024-06-13T22-53-53Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio123
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      mc alias set minio http://minio:9000 minio minio123;
+      mc mb --ignore-existing minio/mitai-private;
+      mc anonymous set download minio/mitai-private;
+      echo 'MinIO bucket mitai-private created as public (read-only)';
+      "
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.api
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET}
+      JWT_SECRET: ${JWT_SECRET:-change_me}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+      DATABASE_URL: postgres://mitai:mitai@postgres:5432/mitai
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL}
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: minio
+      S3_SECRET_ACCESS_KEY: minio123
+      S3_BUCKET_PRIVATE: mitai-private
+      FEATURE_TEXT_ENABLED: ${FEATURE_TEXT_ENABLED:-false}
+      FEATURE_IMAGE_ENABLED: ${FEATURE_IMAGE_ENABLED:-false}
+      FEATURE_VIDEO_ENABLED: ${FEATURE_VIDEO_ENABLED:-false}
+      PROVIDER_TEXT: ${PROVIDER_TEXT:-fake}
+      PROVIDER_IMAGE: ${PROVIDER_IMAGE:-fake}
+      PROVIDER_VIDEO: ${PROVIDER_VIDEO:-fake}
+      REPLICATE_API_KEY: ${REPLICATE_API_KEY}
+      REPLICATE_SIGN_KEY: ${REPLICATE_SIGN_KEY}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      LAO_API_KEY: ${LAO_API_KEY}
+      WEBAPP_BASE_URL: http://miniapp:3000
+    volumes:
+      - memory_data:/app/memory_data
+    depends_on:
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  bot:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile.bot
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      WEBAPP_BASE_URL: ${WEBAPP_BASE_URL}
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgres://mitai:mitai@postgres:5432/mitai
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL}
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: minio
+      S3_SECRET_ACCESS_KEY: minio123
+      S3_BUCKET_PRIVATE: mitai-private
+      REPLICATE_API_KEY: ${REPLICATE_API_KEY}
+      LAO_API_KEY: ${LAO_API_KEY}
+    depends_on:
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile.bot
+    command: python -m apps.bot.src.workers.runner
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      WEBAPP_BASE_URL: ${WEBAPP_BASE_URL}
+      DATABASE_URL: postgres://mitai:mitai@postgres:5432/mitai
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL}
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: minio
+      S3_SECRET_ACCESS_KEY: minio123
+      S3_BUCKET_PRIVATE: mitai-private
+      REPLICATE_API_KEY: ${REPLICATE_API_KEY}
+      LAO_API_KEY: ${LAO_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  miniapp:
+    build:
+      context: .
+      dockerfile: apps/miniapp/Dockerfile.miniapp
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://mitaiapp.ru}
+      API_INTERNAL_URL: http://api:8000
+      REPLICATE_API_TOKEN: ${REPLICATE_API_TOKEN}
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.25-alpine
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/ssl.conf:/etc/nginx/conf.d/ssl.conf:ro
+      - letsencrypt:/etc/letsencrypt
+      - certbot-challenges:/var/www/certbot
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - api
+      - miniapp
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot:v2.11.0
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-challenges:/var/www/certbot
+    entrypoint: /bin/sh -c
+    command: >
+      "trap exit TERM; while :; do
+        certbot renew --webroot -w /var/www/certbot --agree-tos --non-interactive || true;
+        sleep 12h;
+      done"
+
+volumes:
+  pgdata:
+  minio:
+  memory_data:
+  letsencrypt:
+  certbot-challenges:
+
+networks:
+  default:
+    driver: bridge

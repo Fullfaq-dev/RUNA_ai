@@ -1,0 +1,40 @@
+feat: Add Nginx proxy for MinIO S3 storage with public URLs
+
+Problem: MinIO generated presigned URLs with internal Docker hostname
+(http://minio:9000) which are not accessible from outside the Docker network.
+
+Solution: 
+1. Added Nginx location /storage/ to proxy MinIO on public domain
+2. Created convert_minio_url_to_public() to transform internal URLs
+3. Updated avatar upload to use public URLs
+4. Updated auth route to parse public URLs correctly
+
+Changes:
+- infra/nginx/ssl.conf: Added /storage/ location for S3 proxy (GET only)
+- apps/bot/src/services/avatars.py: Added URL conversion function
+- apps/api/src/routes/auth.py: Updated S3 key parsing for public URLs
+- apps/bot/tests/test_avatar_url_conversion.py: Tests for URL conversion
+- AVATAR_NGINX_PROXY_SETUP.md: Complete deployment guide
+
+URL Format:
+Before: http://minio:9000/mitai-private/avatars/xxx/profile.jpg?X-Amz-...
+After:  https://mitaiapp.ru/storage/mitai-private/avatars/xxx/profile.jpg?X-Amz-...
+
+Security:
+- Only GET requests allowed on /storage/ endpoint
+- Presigned URLs with AWS signature (7 days TTL)
+- HTTPS only
+- No direct public access to MinIO
+
+Testing:
+✅ URL conversion function
+✅ Nginx proxy configuration
+✅ Public URL accessibility
+✅ S3 avatar deletion with new URL format
+
+Deploy steps:
+1. git pull
+2. docker compose restart nginx
+3. docker compose up -d --build bot worker
+4. Test avatar upload and verify URL format
+

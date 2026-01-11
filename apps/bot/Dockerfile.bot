@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+
+FROM python:3.11-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Установим зависимости
+COPY apps/bot/requirements.txt /app/apps/bot/requirements.txt
+RUN pip install --upgrade pip && \
+    pip install -r /app/apps/bot/requirements.txt
+
+# Копируем исходный код
+COPY . /app
+
+ENV PYTHONPATH=/app
+
+# Значимые переменные окружения
+# TELEGRAM_TOKEN, REDIS_URL, DATABASE_URL и др. считываются из .env (compose)
+
+CMD ["python", "-m", "apps.bot.src.platform.telegram.app"]

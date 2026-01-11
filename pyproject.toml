@@ -1,0 +1,4 @@
+[tool.aerich]
+tortoise_orm = "apps.api.src.config.tortoise.TORTOISE_ORM"
+location = "apps/api"
+src_folder = "./."
